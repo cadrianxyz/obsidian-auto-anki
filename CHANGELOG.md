@@ -4,7 +4,7 @@ Notable changes to Auto Anki, newest first. Each release starts with a short sum
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the plugin uses [Semantic Versioning](https://semver.org/): a change in the first number (1.0.0) can mean you need to redo some setup, a change in the second (1.1.0) adds features, and a change in the third (1.1.1) fixes problems.
 
-## [1.2.0] - Unreleased
+### [Deck selection](https://github.com/cadrianxyz/obsidian-auto-anki/blob/master/docs/deck-selection.md) and other highlights for 1.2.0
 
 - **Deck Selection:** The default deck moves to **Settings → Auto Anki → Anki → Deck Selection**. Your saved deck and tags stay the same.
 - **Deck template:** Suggest a deck from the vault, full folder path, immediate parent folder, or note name. If the suggested deck is missing, you can explicitly create it when exporting.

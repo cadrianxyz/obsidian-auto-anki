@@ -22,6 +22,21 @@ OBSIDIAN_PLUGIN_DIR=~/path/to/vault/.obsidian/plugins/auto-anki npm run dev
 
 Then reload the plugin in Obsidian (Settings > Community Plugins), or install the [Hot Reload](https://github.com/pjeby/hot-reload) plugin to have it reloaded after every build.
 
+## Pull requests
+
+Open an [issue](https://github.com/cadrianxyz/obsidian-auto-anki/issues) first, so we can agree on the change before you write code. Then open a pull request against `master` and link the issue.
+
+Before you open the pull request:
+
+- Run `npm run build`, `npm run lint` and `npm test`.
+- For a feature or fix, write the title in terms of what people can do or what now works. For example: `fix: keep images when sending cards to Anki`. Use `feat:` for a new feature and `fix:` for a bug fix.
+
 ## Releasing
 
-Add a `## [<new-version>]` section to `CHANGELOG.md` first: the release workflow copies it into the GitHub release, and stops without releasing if it's missing. `npm version <new-version>` updates `manifest.json` and `versions.json`. Push the tag (`git push origin <new-version>`): the release workflow builds the plugin and attaches `main.js`, `manifest.json` and `styles.css` to a GitHub release with that tag. The workflow does not run `npm test`, so run it before tagging. Push the branch afterwards, since Obsidian reads `manifest.json` from the default branch to decide which release to install.
+Squash-merge feature and fix PRs into `master` using the PR title as the commit title. When the owner merges a change, release-please opens or updates a release PR with the version bump and draft notes.
+
+In the release PR, review the version and notes. If `minAppVersion` changed in `manifest.json`, add `"<new plugin version>": "<minimum Obsidian version>"` to `versions.json`. You can polish the notes in `CHANGELOG.md` just before merging; if another change lands first, check the refreshed draft again.
+
+Merge the release PR as the repository owner. The workflow tests and builds the plugin, attaches the files to a draft GitHub release, and publishes it with that version’s changelog notes. No manual tag or second copy of the notes is needed. If the build or upload fails, rerun the failed jobs, not the whole workflow.
+
+**Repository setup:** In **Settings → Actions → General**, enable **Allow GitHub Actions to create and approve pull requests**. Keep `master` restricted to maintainer merges. If a tag ruleset limits who can create version tags, it must also allow the release workflow to create them.
