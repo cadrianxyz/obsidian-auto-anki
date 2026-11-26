@@ -847,15 +847,16 @@ describe('deck templates and local matching', () => {
 		return decks;
 	}
 	const selected = modal => deckItems(modal).find(item => item.className.includes('--selected'))?.children[0].text;
+	const createOption = modal => deckItems(modal).find(item => item.children[1]?.text === 'Create New Deck');
 	const action = (modal, text) => modal.contentEl.all().find(el => el.tagName === 'button' && el.text === text);
 	const status = modal => modal.contentEl.all().find(el => el.className.includes('auto-anki-deck-status'))?.textContent;
 
 	test('marks the configured default and missing target independently of selection', async () => {
 		ankiServer({ decks: ['Default', 'Biology'] });
 		const modal = await picker({ defaultDeck: 'Biology', sortByMatch: true });
-		action(modal, `Create new deck: ${target}`).click();
+		createOption(modal).click();
 		assert.deepEqual(deckItems(modal).map(item => item.children.map(child => child.text)), [
-			[`Create new deck: ${target}`, 'Missing'], ['Biology', 'Default'], ['Default'],
+			[target, 'Create New Deck'], ['Biology', 'Default'], ['Default'],
 		]);
 		assert.equal(status(modal), `Decks sorted automatically. Template target: ${target}`);
 	});
@@ -865,7 +866,7 @@ describe('deck templates and local matching', () => {
 		const modal = await picker({ template: '{{author}}' });
 		assert.match(modal.contentEl.textContent, /Unknown deck template placeholder: \{\{author\}\}/);
 		assert.equal(selected(modal), 'Default');
-		assert.doesNotMatch(modal.contentEl.textContent, /Create new deck:/);
+		assert.equal(createOption(modal), undefined);
 		await button(modal, 'Confirm and export').click();
 		assert.ok(!ankiActionsSent().includes('createDeck'));
 		assert.deepEqual(anki.added.map(note => note.deckName), NOTES.map(() => 'Default'));
@@ -877,7 +878,7 @@ describe('deck templates and local matching', () => {
 		const modal = await picker({ selection: 'Process scheduling' });
 		assert.equal(selected(modal), canonical);
 		assert.equal(status(modal), `Template target: ${target}`);
-		assert.equal(action(modal, `Create new deck: ${target}`), undefined);
+		assert.equal(createOption(modal), undefined);
 		await button(modal, 'Confirm and export').click();
 		assert.equal(anki.added[0].deckName, canonical);
 		assert.ok(!ankiActionsSent().includes('createDeck'));
@@ -887,7 +888,7 @@ describe('deck templates and local matching', () => {
 		const anki = ankiServer({ decks: ['Default', 'Computer Science'] });
 		const modal = await picker();
 		assert.equal(selected(modal), 'Default');
-		action(modal, `Create new deck: ${target}`).click();
+		createOption(modal).click();
 		assert.ok(!ankiActionsSent().includes('createDeck'));
 		await button(modal, 'Create deck and export').click();
 		assert.deepEqual(fake.ankiRequests.filter(({ body }) => body.action === 'createDeck').map(({ body }) => body.params.deck), [target]);
@@ -898,7 +899,7 @@ describe('deck templates and local matching', () => {
 	test('canceling a staged creation makes no changes', async () => {
 		const anki = ankiServer();
 		const modal = await picker();
-		action(modal, `Create new deck: ${target}`).click();
+		createOption(modal).click();
 		modal.close();
 		assert.ok(!ankiActionsSent().includes('createDeck'));
 		assert.equal(anki.added.length, 0);
@@ -907,7 +908,7 @@ describe('deck templates and local matching', () => {
 	test('choosing an existing deck clears staged creation', async () => {
 		const anki = ankiServer();
 		const modal = await picker();
-		action(modal, `Create new deck: ${target}`).click();
+		createOption(modal).click();
 		deckItems(modal).find(item => item.children[0].text === 'Biology').click();
 		await button(modal, 'Confirm and export').click();
 		assert.ok(!ankiActionsSent().includes('createDeck'));
@@ -919,7 +920,7 @@ describe('deck templates and local matching', () => {
 		const handler = fake.ankiHandler;
 		fake.ankiHandler = body => body.action === 'createDeck' ? { json: { result: null, error: 'Creation refused' } } : handler(body);
 		const modal = await picker();
-		action(modal, `Create new deck: ${target}`).click();
+		createOption(modal).click();
 		await button(modal, 'Create deck and export').click();
 		assert.ok(modal.isOpen);
 		assert.equal(anki.added.length, 0);

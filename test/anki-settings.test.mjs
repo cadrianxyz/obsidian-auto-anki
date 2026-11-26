@@ -25,7 +25,7 @@ describe('Deck Selection settings', () => {
   assert.match(description(tab, 'Default deck'), /Biology/);
   assert.equal(control(tab, 'Deck template').value, '');
   await control(tab, 'Deck template').type('{{vault}}::{{folder}}');
-  assert.deepEqual(previewLines(tab), ['Example using the current note “Notes/Example.md”', 'Suggested deck: Study::Notes']);
+  assert.deepEqual(previewLines(tab), ['Example using the current file “Notes/Example.md”', 'Suggested deck: Study::Notes']);
   assert.equal(readDataJson(disk).anki.deckTemplate, '{{vault}}::{{folder}}');
   assert.equal(readDataJson(disk).anki.tags.extra, 'existing-tag');
   assert.equal(readDataJson(disk).anki.defaultDeck, 'Biology');
@@ -38,16 +38,16 @@ describe('Deck Selection settings', () => {
   assert.match(tab.containerEl.textContent, /Unknown deck template placeholder: \{\{author\}\}/);
   assert.equal(readDataJson(disk).anki.deckTemplate, '{{author}}');
   await template.type('{{folder}}');
-  assert.deepEqual(previewLines(tab), ['Example using the current note “Notes/Example.md”', 'Suggested deck: Notes']);
+  assert.deepEqual(previewLines(tab), ['Example using the current file “Notes/Example.md”', 'Suggested deck: Notes']);
   assert.doesNotMatch(tab.containerEl.textContent, /Unknown deck template placeholder/);
  });
- test('labels the sample note used when no note is open', async () => {
+ test('labels the sample file used when no note is open', async () => {
   const plugin = await loadPlugin(makeDevice({ activeNote: null }));
   const tab = openSettings(plugin);
   tab.openPage('Anki', 'Deck Selection');
   await control(tab, 'Deck template').type('{{folder}}');
   assert.deepEqual(previewLines(tab), [
-   'Example using the sample note “Computer Science/Operating Systems/Scheduling.md”',
+   'Example using the sample file “Computer Science/Operating Systems/Scheduling.md”',
    'Suggested deck: Computer Science::Operating Systems',
   ]);
  });
