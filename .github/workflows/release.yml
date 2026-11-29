@@ -1,51 +1,60 @@
-name: Build obsidian plugin
+name: Release Auto Anki
 
 on:
   push:
-    # Sequence of patterns matched against refs/tags
-    tags:
-      - "*" # Push events to matching any tag format, i.e. 1.0, 20.15.10
-
-env:
-  PLUGIN_NAME: auto-anki
+    branches: [master]
 
 jobs:
-  build:
+  release:
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+      sha: ${{ steps.release.outputs.sha }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+
+  publish:
+    needs: release
+    if: needs.release.outputs.created == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
       id-token: write
       attestations: write
-
+    env:
+      TAG: ${{ needs.release.outputs.tag }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.release.outputs.sha }}
+          persist-credentials: false
 
-      # Copies this version's section of CHANGELOG.md, from its "## [<tag>]" heading up to
-      # the next "## " heading. Runs first so a missing section stops the release early.
-      - name: Extract release notes
+      - name: Read this version’s release notes
         run: |
-          awk -v tag="$GITHUB_REF_NAME" '
-            /^## / { if (found) exit; if (index($0, "## [" tag "]") == 1) { found = 1; next } }
-            found
-          ' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
-          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/release-notes.md"; then
-            echo "::error::CHANGELOG.md has no section for $GITHUB_REF_NAME"
-            exit 1
-          fi
+          awk -v tag="$TAG" -f .github/release/notes.awk CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md" || { echo "::error::No release notes for $TAG"; exit 1; }
 
-      - name: Use Node.js
-        uses: actions/setup-node@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: "npm"
+          cache: npm
 
-      - name: Build plugin
+      - name: Test and build plugin
         run: |
+          test "$(jq -r .version manifest.json)" = "$TAG"
           npm ci
+          npm test
           npm run build
-          mkdir "$PLUGIN_NAME"
-          cp main.js manifest.json styles.css "$PLUGIN_NAME"
-          zip -r "$PLUGIN_NAME-$GITHUB_REF_NAME.zip" "$PLUGIN_NAME"
+          mkdir auto-anki
+          cp main.js manifest.json styles.css auto-anki/
+          zip -r "auto-anki-$TAG.zip" auto-anki
 
       - name: Attest build provenance
         uses: actions/attest@v4
@@ -55,12 +64,9 @@ jobs:
             manifest.json
             styles.css
 
-      - name: Create release
+      - name: Publish plugin and changelog notes
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            --title="$GITHUB_REF_NAME" \
-            --notes-file "$RUNNER_TEMP/release-notes.md" \
-            main.js manifest.json styles.css \
-            "$PLUGIN_NAME-$GITHUB_REF_NAME.zip"
+          gh release upload "$TAG" main.js manifest.json styles.css "auto-anki-$TAG.zip" --clobber
+          gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --draft=false
