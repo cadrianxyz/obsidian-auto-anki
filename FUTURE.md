@@ -136,6 +136,40 @@ signals would only appear in the report, since a threshold would otherwise block
 **Open:** the answer-length threshold; whether `npm test` becomes a step in the release workflow (it
 isn't one today); and whether the replies are recorded from a live run or written by hand.
 
+---
+
+# Translating the plugin's interface
+
+The interface is English only. This is separate from the language of the cards: cards follow the
+note's language, or the one asked for in Extra instructions, and the interface language never
+changes that.
+
+**What it would add:**
+
+- The settings, dialogs, status bar, notices, commands and error messages shown in Obsidian's own
+  language, read with `getLanguage()` (Obsidian 1.8.7; the plugin already needs 1.13.1). No
+  language setting of its own.
+- Anything not yet translated shows in English.
+
+**The design suggested so far:**
+
+- Strings live in `src/i18n/`: `en.ts` holds every string, with one file per other language, and a
+  small `t('key')` picks the file and falls back to English. They're bundled with the plugin, so
+  nothing is loaded at runtime.
+- Plain string files rather than i18next. Obsidian provides no translation library, and i18next
+  adds a dependency and bundle size. Revisit if plurals or outside translators become a real need.
+- Not relying on translator plugins such as i18n+ or Trans Hub. They replace strings from outside
+  and break when the plugin's code changes.
+- Left in English: the prompt (it's written for the model, and changing it would change the cards),
+  and error text that comes from Anki or a provider.
+- A test that each language file uses only keys that exist in `en.ts`.
+
+**Costs:** most of the work is upkeep, not code. Every new or changed string needs a translation in
+each language, or it shows in English.
+
+**Open:** which languages come first; who translates, and whether machine translations are
+acceptable; and whether the docs and README are translated too.
+
 # Other ideas
 
 | Idea | Notes |

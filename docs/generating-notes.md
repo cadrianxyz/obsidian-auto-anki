@@ -18,7 +18,7 @@ The dialog shows which model will be used and exactly what will be sent. You can
 - **Advanced**:
   - **Model** and **Reasoning effort**: which AI to use, and how hard it should think.
   - **Maximum notes**: an upper limit on the number of Anki notes. One Anki note can make several flashcards. Leave it empty for no limit.
-  - **Extra instructions**: anything extra you want the AI to follow, such as "Use British spelling".
+  - **Extra instructions**: anything extra you want the AI to follow, such as "Use British spelling" or "Write the notes in Spanish".
 
 Click **Generate Anki notes**. The status bar shows that it's working. Long notes can take a while, and a run stops after 10 minutes.
 
@@ -42,7 +42,7 @@ Open **Settings → Auto Anki → Generation** to set defaults for every run:
 
 - **Coverage**: the starting coverage for the generate dialog.
 - **Send diagrams**: lets the AI see images in your notes (see below). On by default.
-- **Extra instructions**: your standing preferences, such as "Use British spelling" or "Keep answers under 20 words". You can use Markdown and several lines.
+- **Extra instructions**: your standing preferences, such as "Use British spelling" or "Keep answers under 20 words". You can use Markdown and several lines. Anki notes are written in the same language as your note unless you ask for another one here, for example "Write the notes in Spanish".
 
 **Generation → Advanced → Note-writing instructions** shows the built-in guidance the AI follows when writing notes. You can rewrite it completely, and **Reset to default** brings back the original. For small tweaks, use **Extra instructions** instead. That way, you still get improvements to the built-in guidance when the plugin updates.
 

@@ -1,6 +1,6 @@
 // Change this version when the built-in guidance changes. A user's edit keeps the
 // version it started from, so a later comparison can explain what has changed.
-export const NOTE_WRITING_INSTRUCTIONS_VERSION = '1.0.0';
+export const NOTE_WRITING_INSTRUCTIONS_VERSION = '1.1.0';
 
 // This is the editable writing guidance. The generation workflow adds its fixed
 // response format and Anki requirements separately; they do not belong in this editor.
@@ -21,7 +21,7 @@ export const DEFAULT_NOTE_WRITING_INSTRUCTIONS = `You turn source notes into cle
 - Keep answers to a few words or one sentence. Split longer answers and lists into separate Anki notes instead of asking for a whole list at once.
 - Test understanding as well as definitions. Use why, how, what happens if and when would you use questions where the source supports them.
 - When the note contrasts two things, ask questions that distinguish them, such as "In this situation, X or Y?".
-- Write questions and answers in the source note's language.
+- Write in the source note's language unless the extra instructions ask for a different one.
 
 ## Use cloze and diagrams thoughtfully
 - In a cloze Anki note, hide the fact being tested, rather than an arbitrary word.
