@@ -670,11 +670,11 @@ describe('exporting', () => {
 		const type = (text) => { search().value = text; search().oninput(); };
 		const listed = () => deckItems(decks).map((li) => li.children[0].text);
 		type('BIO');
-		assert.deepEqual(listed(), ['Obsidian::Biology::Cells']);
-		deckItems(decks)[0].click();
+		assert.deepEqual(listed(), ['BIO', 'Obsidian::Biology::Cells']);
+		deckItems(decks)[1].click();
 		assert.equal(search().value, 'BIO');
 		type('zzz');
-		assert.ok(decks.contentEl.all().some((e) => e.className === 'deck-search-empty'));
+		assert.deepEqual(listed(), ['zzz']);
 		type('');
 		assert.equal(listed().length, 4);
 		assert.ok(deckItems(decks).some((li) => li.children[0].text === 'Obsidian::Biology::Cells' && /--selected/.test(li.className)));
@@ -850,6 +850,26 @@ describe('deck templates and local matching', () => {
 	const createOption = modal => deckItems(modal).find(item => item.children[1]?.text === 'Create New Deck');
 	const action = (modal, text) => modal.contentEl.all().find(el => el.tagName === 'button' && el.text === text);
 	const status = modal => modal.contentEl.all().find(el => el.className.includes('auto-anki-deck-status'))?.textContent;
+
+	test('offers a valid typed name first and creates it only on confirmation', async () => {
+		const anki = ankiServer({ decks: ['Default', 'Math'] });
+		const modal = await picker({ template: '' });
+		const search = modal.contentEl.all().find(el => el.tagName === 'input');
+		const type = text => { search.value = text; search.oninput(); };
+		for (const query of [' ', 'mAtH', 'Math::']) {
+			type(query);
+			assert.equal(createOption(modal), undefined);
+		}
+		type(' Math::Algebra ');
+		const first = deckItems(modal)[0];
+		assert.deepEqual(first.children.map(child => child.text), ['Math::Algebra', 'Create New Deck']);
+		first.click();
+		type('');
+		assert.equal(selected(modal), 'Math::Algebra');
+		assert.ok(!ankiActionsSent().includes('createDeck'));
+		await button(modal, 'Create deck and export').click();
+		assert.deepEqual(anki.added.map(note => note.deckName), NOTES.map(() => 'Math::Algebra'));
+	});
 
 	test('marks the configured default and missing target independently of selection', async () => {
 		ankiServer({ decks: ['Default', 'Biology'] });

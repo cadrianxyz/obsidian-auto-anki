@@ -42,6 +42,10 @@ export function findDeck(decks: readonly string[], name: string): string | undef
 	return decks.find(deck => deck === name) ?? decks.find(deck => deck.toLowerCase() === name.toLowerCase());
 }
 
+export function validDeckName(name: string): boolean {
+	return name.split('::').every(level => level.trim()) && ![...name].some(char => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127);
+}
+
 // --- Explicit deck creation ---
 
 export async function createAnkiDeck(client: AnkiClient, deck: string): Promise<string> {

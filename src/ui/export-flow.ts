@@ -432,7 +432,7 @@ export class AnkiDeckModal extends Modal {
 		const existing = suggested && findDeck(decks, suggested);
 		if (suggested && !existing) this.missingDeck = suggested;
 		const prior = this.deck.selection;
-		if (prior?.create && prior.name === this.missingDeck) {
+		if (prior?.create && !findDeck(decks, prior.name)) {
 			this.decks = decks;
 			return;
 		}
@@ -470,11 +470,12 @@ export class AnkiDeckModal extends Modal {
 				selected: this.deck.selection?.name ?? '',
 				query: this.query,
 				create: this.missingDeck,
+				allowCreateFromSearch: true,
 				defaultDeck: findDeck(this.decks, this.deck.defaultDeck),
 				locked: () => this.exporting,
 				onQuery: query => { this.query = query; },
-				onSelect: name => {
-					this.deck.selection = { name, create: name === this.missingDeck };
+				onSelect: (name, create) => {
+					this.deck.selection = { name, create };
 					this.updateButtons();
 				},
 			});

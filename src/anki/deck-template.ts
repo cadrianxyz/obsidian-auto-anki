@@ -1,3 +1,5 @@
+import { validDeckName } from './decks';
+
 export interface DeckTemplateSource { vault: string; path: string; title: string }
 export interface DeckTemplateResult { deck?: string; error?: string }
 
@@ -18,7 +20,7 @@ export function resolveDeckTemplate(template: string, { vault, path, title }: De
 	const deck = levels
 		.map(level => level.replace(placeholders, (_, name: string) => values.get(name) ?? ''))
 		.join('::');
-	if (deck.split('::').some(level => !level.trim()) || [...deck].some(char => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)) {
+	if (!validDeckName(deck)) {
 		return { error: 'A deck name cannot contain blank levels or control characters.' };
 	}
 	return { deck };

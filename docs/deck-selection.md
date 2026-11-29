@@ -38,6 +38,8 @@ Leave the template empty to always start with your default deck.
 - **If the deck exists in Anki**, it's selected for you.
 - **If it doesn't exist**, your default deck stays selected, and the deck list offers **Create new deck: …**. Choose it, and the deck is created when you click **Create deck and export**. Auto Anki never creates a deck unless you choose this.
 
+To create a different deck during export, type its full name in **Search decks**. The first result shows your text with a **Create New Deck** badge unless the deck already exists. Use `::` for nested decks. Select the row, then click **Create deck and export**.
+
 ## Sort by name match
 
 Turn on **Sort by name match** to list the decks most like the suggested deck first (or your default deck, if there's no template). An exact match comes first, then decks with the most words in common. Words from your note help break ties.
