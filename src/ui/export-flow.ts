@@ -1,11 +1,11 @@
-import { Modal, Notice, Setting, type App, type ButtonComponent, type DropdownComponent, type TextComponent } from 'obsidian';
+import { finishRenderMath, Modal, Notice, Setting, type App, type ButtonComponent, type DropdownComponent, type TextComponent } from 'obsidian';
 import type { ModelSettings, PluginSettings } from '../settings/schema';
 import { OutputMode, type ResolvedOutputMode } from '../ai/generation';
 import { PROVIDER_NAMES, type ProviderId } from '../ai/providers';
 import { COVERAGE_LABELS, type RunPreferences } from '../generate/prompt';
 import { getReasoningEffortsForModel } from '../ai/models/metadata';
 import { generateNotes } from '../generate/run';
-import type { GeneratedAnkiNote, GenerationResult } from '../generate/result';
+import { fieldProblem, type GeneratedAnkiNote, type GenerationResult } from '../generate/result';
 import type { Diagram } from '../source-note/images';
 import { cleanNote, embeddedFiles, type SourceNote } from '../source-note/content';
 import { prepareDiagrams, resolveImageInputPolicy, type ImageInputPolicy, type PreparedDiagrams } from '../source-note/images';
@@ -17,6 +17,7 @@ import { renderDeckPicker } from './decks/deck-picker';
 import { revalidateDestinations, type AnkiDestinations } from '../anki/note-types';
 import { noteTags, promptVersionTag, type TagRun, type TagSettings } from '../anki/tags';
 import { showTags } from './tags/tag-display';
+import { renderFormattedField } from './review/formatted-field';
 
 function showImageInputWarning(container: HTMLElement, policy: ImageInputPolicy, embeddedCount: number, preparedCount: number): void {
 	const count = policy.action === 'skip' ? embeddedCount : preparedCount;
@@ -328,8 +329,12 @@ class NoteSelection {
 	}
 }
 
-/** Lets the user pick which generated notes to export. Only the list scrolls; the buttons stay in view. */
+/** Lets the user pick and edit the generated notes to export. Only the list scrolls; the buttons stay in view. */
 export class ChoiceModal extends Modal {
+	/** Notes with their text boxes open. The selection can't be confirmed until each is done. */
+	private readonly editing = new Set<GeneratedAnkiNote>();
+	private images = new Map<string, string>();
+
 	constructor(app: App, private readonly review: NoteSelection, private readonly address: string, private readonly deck: ExportDeck,
 		private readonly feedback: RunFeedback, private readonly destinations: AnkiDestinations, private readonly tags: ExportTags) {
 		super(app);
@@ -348,24 +353,39 @@ export class ChoiceModal extends Modal {
 
 		const shortcuts = contentEl.createDiv({ cls: 'question-options__buttons' });
 		const list = contentEl.createEl('ul', { cls: 'question-options-container' });
+		// Diagrams aren't in Anki until export, so the review shows them from the vault.
+		this.images = new Map(this.feedback.diagrams.flatMap(diagram => {
+			const file = this.app.vault.getFileByPath(diagram.path);
+			return file ? [[diagram.path, this.app.vault.getResourcePath(file)]] : [];
+		}));
 		const items = review.notes.map(note => {
 			const item = list.createEl('li');
-			item.createEl('h3', { text: note.noteType });
-			for (const [field, value] of Object.entries(note.fields)) {
-				item.createEl('strong', { text: field });
-				item.createEl('p', { text: value || '(empty)', cls: 'anki-note-field-value' });
-			}
-			item.onclick = () => {
+			const header = item.createDiv({ cls: 'auto-anki-note-header' });
+			header.createEl('h3', { text: note.noteType });
+			const edit = header.createEl('button', { text: 'Edit' });
+			const body = item.createDiv();
+			const show = (): void => {
+				body.empty();
+				edit.hidden = this.editing.has(note);
+				if (this.editing.has(note)) this.showEditor(body, note, () => { this.editing.delete(note); show(); });
+				else { this.showFields(body, note); void finishRenderMath(); }
+				refresh();
+			};
+			edit.onclick = () => { this.editing.add(note); show(); };
+			item.onclick = event => {
+				// Links, buttons and text boxes in a note do their own thing; they don't pick it.
+				if (this.editing.has(note) || (event.target instanceof Element && event.target.closest('a, button, textarea'))) return;
 				if (review.chosen.has(note)) review.chosen.delete(note); else review.chosen.add(note);
 				refresh();
 			};
+			this.showFields(body, note);
 			return item;
 		});
 		let confirm: ButtonComponent | undefined;
 		// Restyle the items in place, so choosing a note does not reset the list's scroll position.
 		const refresh = (): void => {
 			review.notes.forEach((note, index) => { items[index].className = review.chosen.has(note) ? 'question-option --selected' : 'question-option'; });
-			confirm?.setDisabled(!review.chosen.size);
+			confirm?.setDisabled(!review.chosen.size || this.editing.size > 0);
 		};
 		shortcuts.createEl('button', { text: 'Select all' }).onclick = () => {
 			for (const note of review.notes) review.chosen.add(note);
@@ -378,12 +398,50 @@ export class ChoiceModal extends Modal {
 		new Setting(contentEl).addButton(button => {
 			confirm = button;
 			button.setButtonText('Confirm selection').setCta().onClick(() => {
-				if (!review.chosen.size) return;
+				if (!review.chosen.size || this.editing.size) return;
 				this.close();
 				new AnkiDeckModal(this.app, this.address, this.deck, review, this.destinations, this.feedback, this.tags).open();
 			});
 		});
 		refresh();
+		void finishRenderMath();
+	}
+
+	// --- Fields ---
+
+	/** Each field formatted as Anki will show it. A field that can't be formatted is shown as written. */
+	private showFields(container: HTMLElement, note: GeneratedAnkiNote): void {
+		for (const [field, value] of Object.entries(note.fields)) {
+			container.createEl('strong', { text: field });
+			const view = container.createDiv({ cls: 'auto-anki-field' });
+			if (!value.trim()) { view.createSpan({ text: 'Empty', cls: 'auto-anki-field-empty' }); continue; }
+			try { renderFormattedField(view, value, this.images); }
+			catch { view.empty(); view.addClass('auto-anki-field-text'); view.setText(value); }
+		}
+	}
+
+	/** One text box per field, with the text as written. Done keeps the edit only if Anki could take it. */
+	private showEditor(container: HTMLElement, note: GeneratedAnkiNote, finish: () => void): void {
+		const boxes = Object.entries(note.fields).map(([field, value]) => {
+			container.createEl('strong', { text: field });
+			const box = container.createEl('textarea', { cls: 'auto-anki-field-editor' });
+			box.value = value;
+			box.rows = Math.min(12, value.split('\n').length + 1);
+			return [field, box] as const;
+		});
+		const problem = container.createEl('p', { cls: 'auto-anki-edit-problem', attr: { role: 'alert' } });
+		const buttons = container.createDiv({ cls: 'auto-anki-edit-buttons' });
+		buttons.createEl('button', { text: 'Cancel' }).onclick = finish;
+		const done = buttons.createEl('button', { text: 'Done', cls: 'mod-cta' });
+		done.onclick = () => {
+			const fields = Object.fromEntries(boxes.map(([field, box]) => [field, box.value]));
+			const type = this.destinations.types.find(type => type.name === note.noteType);
+			const reason = type ? fieldProblem(fields, type, new Set(this.feedback.diagrams.map(diagram => diagram.path))) : 'This note type is no longer available for this run.';
+			if (reason) { problem.setText(reason); return; }
+			// The note is changed in place, so its selection and the deck step both keep the edit.
+			Object.assign(note.fields, fields);
+			finish();
+		};
 	}
 
 	onClose(): void { this.contentEl.empty(); }

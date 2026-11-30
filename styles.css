@@ -323,5 +323,93 @@ If your plugin does not need CSS, delete this file.
     overscroll-behavior-y: contain;
 }
 
-/* Preserve generated field line breaks in the text review. */
-.anki-note-field-value { white-space: pre-wrap; }
+/* --- Review fields --- */
+
+/* Fields are shown formatted as in Anki. Colours follow the note's text, so they read on a picked note too. */
+.auto-anki-field {
+    margin-block: var(--size-4-1) var(--size-4-3);
+    overflow-wrap: anywhere;
+}
+
+.auto-anki-field > :first-child { margin-top: 0; }
+.auto-anki-field > :last-child { margin-bottom: 0; }
+
+.auto-anki-field img {
+    display: block;
+    max-width: 100%;
+    max-height: 20rem;
+}
+
+.auto-anki-field code {
+    color: inherit;
+}
+
+.auto-anki-field a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+.auto-anki-field-empty {
+    font-style: italic;
+    opacity: 0.7;
+}
+
+.auto-anki-note-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--size-4-2);
+}
+
+/* Text boxes for editing a note's fields. */
+.auto-anki-field-editor {
+    display: block;
+    width: 100%;
+    margin-block: var(--size-4-1) var(--size-4-3);
+    resize: vertical;
+    font-family: var(--font-monospace);
+}
+
+.auto-anki-edit-problem:empty {
+    display: none;
+}
+
+.auto-anki-edit-problem {
+    color: var(--text-error);
+}
+
+.auto-anki-edit-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--size-4-2);
+    margin-bottom: var(--size-4-2);
+}
+
+/* Shown as written when a field can't be formatted. */
+.auto-anki-field-text { white-space: pre-wrap; }
+
+.auto-anki-cloze {
+    font-weight: var(--font-semibold);
+    border-bottom: 2px dotted currentColor;
+}
+
+.auto-anki-cloze-number,
+.auto-anki-cloze-hint {
+    font-size: var(--font-ui-smaller);
+    font-weight: normal;
+    opacity: 0.8;
+}
+
+.auto-anki-cloze-number {
+    margin-inline-end: 0.3em;
+    vertical-align: super;
+}
+
+.auto-anki-cloze-hint {
+    margin-inline-start: 0.4em;
+    font-style: italic;
+}
+
+.auto-anki-cloze-hint::before {
+    content: "hint: ";
+}

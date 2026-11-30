@@ -54,7 +54,8 @@ describe('verified destinations through generation and export', () => {
 		assert.match(instructions, /Enabled Anki note types/);
 		assert.match(instructions, /All generated deletions must use c1/);
 		const choose = last(); assert.equal(entries(choose).length, 2);
-		assert.match(choose.contentEl.textContent, /follows \{\{c1::FIFO::ordering\}\}/);
+		// The review shows the cloze highlighted, with its number and hint.
+		assert.match(choose.contentEl.textContent, /follows <span class="auto-anki-cloze"><span class="auto-anki-cloze-number">c1<\/span>FIFO<span class="auto-anki-cloze-hint">ordering<\/span><\/span>/);
 		assert.match(choose.contentEl.textContent, /FIFO/);
 		const decks = await selectAll(choose); await button(decks, 'Confirm and export').click();
 		assert.deepEqual(server.added.map(note => [note.modelName, note.fields]), [
@@ -138,7 +139,7 @@ describe('verified destinations through generation and export', () => {
 		await button(decks, 'Confirm and export').click();
 		assert.equal(server.added.length, 1);
 		await button(decks, 'Back to selection').click();
-		assert.deepEqual(entries(last()).map(entry => entry.children[0].text), ['Cloze']);
+		assert.deepEqual(entries(last()).map(entry => entry.all().find(element => element.tagName === 'h3').text), ['Cloze']);
 		assert.match(entries(last())[0].className, /--selected/);
 	});
 	test('disconnecting after review retains the entries, and retry works after Anki returns', async () => {
@@ -148,5 +149,67 @@ describe('verified destinations through generation and export', () => {
 		assert.equal(decks.isOpen, true); assert.equal(server.added.length, 0);
 		fake.ankiHandler = handler; await button(decks, 'Confirm and export').click();
 		assert.equal(server.added.length, 2); assert.equal(decks.isOpen, false);
+	});
+});
+
+describe('editing generated notes in the review', () => {
+	const within = (entry, tag, text) => entry.all().find(element => element.tagName === tag && (text === undefined || element.text === text));
+	const boxes = entry => entry.all().filter(element => element.tagName === 'textarea');
+	const problem = entry => entry.all().find(element => /auto-anki-edit-problem/.test(element.className)).text;
+
+	test('an edited field is what goes to Anki, and the edit is kept when going back from the deck step', async () => {
+		const { plugin, server } = await setup();
+		const choose = await review(plugin);
+		const basic = entries(choose)[0];
+		within(basic, 'button', 'Edit').click();
+		assert.deepEqual(boxes(basic).map(box => box.value), ['Which item leaves a queue first?', 'The earliest item added.']);
+		boxes(basic)[0].value = 'Which item leaves a **queue** first?';
+		within(basic, 'button', 'Done').click();
+		assert.equal(boxes(basic).length, 0, 'Done closes the text boxes');
+		await button(choose, 'Select all').click(); await button(choose, 'Confirm selection').click();
+		const decks = last(); await decks.opened;
+		await button(decks, 'Back to selection').click();
+		const again = await selectAll(last());
+		await button(again, 'Confirm and export').click();
+		assert.equal(server.added.find(note => note.modelName === 'Basic').fields.Front, 'Which item leaves a <strong>queue</strong> first?');
+	});
+
+	test('the selection can\'t be confirmed while a note is being edited, and Cancel drops the edit', async () => {
+		const { plugin, server } = await setup();
+		const choose = await review(plugin);
+		await button(choose, 'Select all').click();
+		const basic = entries(choose)[0];
+		within(basic, 'button', 'Edit').click();
+		assert.equal(button(choose, 'Confirm selection').disabled, true);
+		boxes(basic)[0].value = 'Changed';
+		basic.click();
+		assert.match(basic.className, /--selected/, 'clicking a note being edited does not unpick it');
+		within(basic, 'button', 'Cancel').click();
+		assert.equal(button(choose, 'Confirm selection').disabled, false);
+		await button(choose, 'Confirm selection').click();
+		const decks = last(); await decks.opened;
+		await button(decks, 'Confirm and export').click();
+		assert.equal(server.added.find(note => note.modelName === 'Basic').fields.Front, 'Which item leaves a queue first?');
+	});
+
+	for (const [name, index, field, value, reason] of [
+		['an empty first field', 0, 0, '  ', /“Front” can't be empty/],
+		['a cloze deletion in a field without cloze', 0, 1, '{{c1::earliest}}', /“Back” has a cloze deletion, but this note type doesn't use cloze/],
+		['a broken cloze deletion', 1, 0, 'A queue follows {{c1::FIFO', /“Text” has a cloze deletion that isn't valid/],
+		['a cloze note without a deletion', 1, 0, 'A queue follows FIFO.', /needs at least one \{\{c1::…\}\} deletion/],
+		['an image that wasn\'t sent', 0, 1, '{{image:other.png}}', /“Back” has an image or media that can't be added/],
+	]) test(`${name} is explained and not kept`, async () => {
+		const { plugin } = await setup();
+		const choose = await review(plugin);
+		const entry = entries(choose)[index];
+		within(entry, 'button', 'Edit').click();
+		const before = boxes(entry).map(box => box.value);
+		boxes(entry)[field].value = value;
+		within(entry, 'button', 'Done').click();
+		assert.match(problem(entry), reason);
+		assert.equal(boxes(entry).length, before.length, 'the text boxes stay open to fix it');
+		within(entry, 'button', 'Cancel').click();
+		within(entry, 'button', 'Edit').click();
+		assert.deepEqual(boxes(entry).map(box => box.value), before, 'the note keeps its earlier text');
 	});
 });

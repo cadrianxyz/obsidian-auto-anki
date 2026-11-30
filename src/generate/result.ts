@@ -38,6 +38,24 @@ function hasUnsupportedImage(value: string, diagramIds: ReadonlySet<string>): bo
 	return /\{\{image:|!\[|<(?:img|audio|video|source)\b|\[sound:/i.test(value.replace(IMAGE_PLACEHOLDER, ''));
 }
 
+/** Why a note's field values can't go to Anki, in words the review can show. Undefined when they can. */
+export function fieldProblem(fields: Readonly<Record<string, string>>, type: AnkiNoteType, diagramIds: ReadonlySet<string>): string | undefined {
+	// Anki requires the first field to contain content; other fields may be intentionally blank.
+	if (!fields[type.fields[0]].trim()) return `“${type.fields[0]}” can't be empty, because Anki needs the first field.`;
+	const image = type.fields.find(field => hasUnsupportedImage(fields[field], diagramIds));
+	if (image) return `“${image}” has an image or media that can't be added. Only {{image:…}} for this note's diagrams works.`;
+	const cloze = clozeFields(type);
+	let hasCloze = false;
+	for (const field of type.fields) {
+		if (!/\{\{c/i.test(fields[field])) continue;
+		if (!cloze.includes(field)) return `“${field}” has a cloze deletion, but this note type doesn't use cloze in that field.`;
+		if (!validCloze(fields[field])) return `“${field}” has a cloze deletion that isn't valid. Use {{c1::answer}} or {{c1::answer::hint}}.`;
+		hasCloze = true;
+	}
+	if (cloze.length && !hasCloze) return 'This is a cloze note type, so it needs at least one {{c1::…}} deletion.';
+	return undefined;
+}
+
 /** Validate both provider replies and notes about to be exported, never trusting schema alone. */
 export function validateGeneratedNote(value: unknown, types: readonly AnkiNoteType[], diagramIds: ReadonlySet<string>): GeneratedAnkiNote | null {
 	const note = asRecord(value);
@@ -46,19 +64,9 @@ export function validateGeneratedNote(value: unknown, types: readonly AnkiNoteTy
 	if (!type) return null;
 	const fields = asRecord(note.fields);
 	if (Object.keys(fields).length !== type.fields.length || !type.fields.every(field => Object.prototype.hasOwnProperty.call(fields, field) && typeof fields[field] === 'string')) return null;
-	const values = type.fields.map(field => fields[field] as string);
-	// Anki requires the first field to contain content; other fields may be intentionally blank.
-	if (!values[0].trim() || values.some(value => hasUnsupportedImage(value, diagramIds))) return null;
-	const cloze = clozeFields(type);
-	let hasCloze = false;
-	for (const field of type.fields) {
-		const value = fields[field] as string;
-		if (!/\{\{c/i.test(value)) continue;
-		if (!cloze.includes(field) || !validCloze(value)) return null;
-		hasCloze = true;
-	}
-	if (cloze.length && !hasCloze) return null;
-	return { noteType: type.name, fields: Object.fromEntries(type.fields.map(field => [field, fields[field] as string])) };
+	const values = Object.fromEntries(type.fields.map(field => [field, fields[field] as string]));
+	if (fieldProblem(values, type, diagramIds)) return null;
+	return { noteType: type.name, fields: values };
 }
 
 /** Invalid entries are reported and excluded; no invented fields or types reach Anki. */
