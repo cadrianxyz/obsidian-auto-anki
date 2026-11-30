@@ -4,6 +4,18 @@ Notable changes to Auto Anki, newest first. Each release starts with a short sum
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the plugin uses [Semantic Versioning](https://semver.org/): a change in the first number (1.0.0) can mean you need to redo some setup, a change in the second (1.1.0) adds features, and a change in the third (1.1.1) fixes problems.
 
+## [1.3.0](https://github.com/cadrianxyz/obsidian-auto-anki/compare/1.2.1...1.3.0) (2026-11-30)
+
+
+### Features
+
+* suggest Anki decks from templates and create decks during export ([#33](https://github.com/cadrianxyz/obsidian-auto-anki/issues/33)) ([c75ee54](https://github.com/cadrianxyz/obsidian-auto-anki/commit/c75ee54aa35468763455f51d98551be6b60fa548))
+
+
+### Bug Fixes
+
+* **generate:** add simple language support for ([#37](https://github.com/cadrianxyz/obsidian-auto-anki/issues/37)) ([da69cd4](https://github.com/cadrianxyz/obsidian-auto-anki/commit/da69cd49f75a8aec38f014653aca4149facfb384))
+
 ## [1.2.1](https://github.com/cadrianxyz/obsidian-auto-anki/compare/1.2.0...1.2.1) (2026-11-30)
 
 
