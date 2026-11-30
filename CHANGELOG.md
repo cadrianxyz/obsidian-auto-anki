@@ -4,6 +4,13 @@ Notable changes to Auto Anki, newest first. Each release starts with a short sum
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the plugin uses [Semantic Versioning](https://semver.org/): a change in the first number (1.0.0) can mean you need to redo some setup, a change in the second (1.1.0) adds features, and a change in the third (1.1.1) fixes problems.
 
+## [1.2.2](https://github.com/cadrianxyz/obsidian-auto-anki/compare/1.2.1...1.2.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* review warnings ([#42](https://github.com/cadrianxyz/obsidian-auto-anki/issues/42)) ([51b8413](https://github.com/cadrianxyz/obsidian-auto-anki/commit/51b8413c02d613dbad0a287cf80ee2ea3f7fb848))
+
 ## [1.2.1](https://github.com/cadrianxyz/obsidian-auto-anki/compare/1.2.0...1.2.1) (2026-11-30)
 
 
