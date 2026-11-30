@@ -52,9 +52,6 @@ jobs:
           npm ci
           npm test
           npm run build
-          mkdir auto-anki
-          cp main.js manifest.json styles.css auto-anki/
-          zip -r "auto-anki-$TAG.zip" auto-anki
 
       - name: Attest build provenance
         uses: actions/attest@v4
@@ -68,5 +65,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "$TAG" main.js manifest.json styles.css "auto-anki-$TAG.zip" --clobber
+          gh release upload "$TAG" main.js manifest.json styles.css --clobber
           gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --draft=false
