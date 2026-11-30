@@ -7,6 +7,7 @@
       "release-type": "node",
       "include-component-in-tag": false,
       "include-v-in-tag": false,
+      "include-v-in-release-name": false,
       "draft": true,
       "extra-files": [{ "type": "json", "path": "manifest.json", "jsonpath": "$.version" }],
       "pull-request-footer": "If minAppVersion changed, add the new plugin version and its minimum Obsidian version to versions.json in this PR."
