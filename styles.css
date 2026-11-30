@@ -146,7 +146,6 @@ If your plugin does not need CSS, delete this file.
     display: flex;
     flex-direction: column;
     width: min(680px, 90vw);
-    max-height: 85vh;
     max-height: 85dvh;
 }
 
@@ -198,7 +197,6 @@ If your plugin does not need CSS, delete this file.
 .auto-anki-export {
     display: flex;
     flex-direction: column;
-    max-height: 85vh;
     max-height: 85dvh;
 }
 
@@ -263,7 +261,6 @@ If your plugin does not need CSS, delete this file.
 .auto-anki-picker {
     display: flex;
     flex-direction: column;
-    max-height: 85vh;
     max-height: 85dvh;
 }
 
