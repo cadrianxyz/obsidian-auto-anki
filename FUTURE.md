@@ -50,6 +50,8 @@ that wouldn't change.
 | Idea | Notes |
 |---|---|
 | Mobile | AnkiConnect only runs on desktop. Supporting AnkiDroid would be a separate project |
+| Regenerating a note's cards in the review window, with any model | The new cards would appear beside the first ones, so you could pick from both |
+| Previewing cards with your note type's own templates and styling | You would see each card's front and back as Anki shows them, not just its fields |
 | Choosing which kinds of cards to include in a run (cloze, comparisons, "why" questions, diagram cards…) | Only where the note supports them, so a run never pads with cards that don't fit. Meanwhile, **Instructions for this run** can steer a run |
 | Trying your own card-writing instructions on a sample note | So you can see what an edit does before using it on your notes |
 | Seeing what you changed in the card-writing instructions, compared with the default | Most useful when an update improves the default and you've edited yours |

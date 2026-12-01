@@ -62,6 +62,10 @@ export class FakeElement {
 	setText(value) { this.textContent = value; return this; }
 	setAttribute(name, value) { this.attrs[name] = String(value); }
 	empty() { this.children = []; this.text = ''; }
+	addClass(c) { this.classList.add(c); this.className = `${this.className} ${c}`.trim(); }
+	querySelectorAll() { return []; }
+	// A document with no text nodes to walk: formatted fields keep their HTML as text here.
+	get doc() { return { createTreeWalker: () => ({ nextNode: () => false }) }; }
 	// Depth-first list of this element and everything inside it.
 	all() { return [this, ...this.children.flatMap((c) => (c.all ? c.all() : []))]; }
 	click() { return this.onclick?.({}); }
@@ -316,6 +320,13 @@ export function arrayBufferToBase64(bytes) { return Buffer.from(bytes).toString(
 export function parseLinktext(text) { return { path: text.split('#')[0], subpath: text.includes('#') ? `#${text.split('#').slice(1).join('#')}` : '' }; }
 
 export function setIcon(el, icon) { el.icon = icon; }
+
+// Formatted review fields: the fake keeps the sanitised HTML as the element's text, so tests can read it.
+globalThis.NodeFilter = { SHOW_TEXT: 4 };
+globalThis.Element ??= class {};
+export function sanitizeHTMLToDom(html) { return new FakeElement('#fragment', { text: html }); }
+export function renderMath(source, display) { return new FakeElement(display ? 'mjx-display' : 'mjx-inline', { text: source }); }
+export async function finishRenderMath() {}
 
 export function normalizePath(path) {
 	return path.replace(/\\/g, '/').replace(/\/{2,}/g, '/').replace(/^\/|\/$/g, '');
