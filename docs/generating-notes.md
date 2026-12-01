@@ -26,7 +26,11 @@ Closing the dialog cancels the run. The provider may still charge for a request 
 
 ## Step 2: Review
 
-Each suggested Anki note shows its note type and all its fields. Tick the notes you want to keep (**Select all** and **Deselect all** can help), then click **Confirm selection**.
+Each suggested Anki note shows its note type and formatted fields, including maths and diagrams. Cloze deletions are highlighted so you can read the answer and its hint, if there is one. This shows the fields, not the front and back of the finished card.
+
+Click **Edit** on a note to change the Markdown in its fields. **Done** keeps your changes for this export and shows the formatted fields again. If a field needs fixing (for example, the first field is empty or a cloze is missing its closing braces), the editor stays open and explains why. **Cancel** discards just the changes from that edit.
+
+Nothing is selected at first. Tick the notes you want to export, or use **Select all** and **Deselect all**. Once you've finished editing and selected at least one note, click **Confirm selection**. You can come back from the deck step without losing your edits. Reviewing never changes your Obsidian note, and nothing is added to Anki until you click **Confirm and export**.
 
 The AI also lists anything in your note that looks like a mistake, and anything it skipped.
 

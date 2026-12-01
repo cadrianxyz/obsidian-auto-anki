@@ -34,7 +34,7 @@ The plugin adds two commands:
 Each run has three steps:
 
 1. **Generate:** check the options and click **Generate Anki notes**.
-2. **Review:** tick the notes you want to keep.
+2. **Review:** read the formatted fields, edit anything you want to change, then tick the notes you want to export.
 3. **Export:** choose a deck and click **Confirm and export**.
 
 ## Guides
